@@ -553,12 +553,14 @@ class BackupService
 
     protected function dumpMysql(array $connection, string $workDir): array
     {
-        if (! $this->binaryExists('mysqldump')) {
+        $dump = (string) config('protocolo.mysql_dump_binary', 'mysqldump');
+
+        if (! $this->binaryExists($dump)) {
             throw new \RuntimeException('Utilitário "mysqldump" não disponível neste ambiente.');
         }
 
         $command = [
-            'mysqldump',
+            $dump,
             '--host='.($connection['host'] ?? '127.0.0.1'),
             '--port='.($connection['port'] ?? '3306'),
             '--user='.($connection['username'] ?? ''),
@@ -589,6 +591,11 @@ class BackupService
 
     protected function binaryExists(string $binary): bool
     {
+        // Caminho absoluto informado na configuração (comum em cPanel).
+        if (str_contains($binary, '/') || str_contains($binary, '\\')) {
+            return is_file($binary) && is_executable($binary);
+        }
+
         $probe = PHP_OS_FAMILY === 'Windows' ? ['where', $binary] : ['which', $binary];
 
         try {
@@ -599,6 +606,12 @@ class BackupService
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    /** Binário cliente do MySQL usado na restauração. */
+    protected function mysqlClientBinary(): string
+    {
+        return (string) config('protocolo.mysql_client_binary', 'mysql');
     }
 
     // ---------------------------------------------------------------------
@@ -711,7 +724,7 @@ class BackupService
 
     protected function restoreMysql(string $sqlFile): void
     {
-        if (! $this->binaryExists('mysql')) {
+        if (! $this->binaryExists($this->mysqlClientBinary())) {
             throw new \RuntimeException('Utilitário "mysql" não disponível para restauração.');
         }
 
@@ -730,7 +743,7 @@ class BackupService
      */
     protected function restoreMysqlInstitution(string $sqlFile, int $institutionId): void
     {
-        if (! $this->binaryExists('mysql')) {
+        if (! $this->binaryExists($this->mysqlClientBinary())) {
             throw new \RuntimeException('Utilitário "mysql" não disponível para restauração.');
         }
 
@@ -812,7 +825,7 @@ class BackupService
         $connection = config('database.connections.mysql', []);
 
         $command = array_merge([
-            'mysql',
+            $this->mysqlClientBinary(),
             '--host='.($connection['host'] ?? '127.0.0.1'),
             '--port='.($connection['port'] ?? '3306'),
             '--user='.($connection['username'] ?? ''),

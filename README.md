@@ -119,14 +119,15 @@ O passo a passo completo está em **[docs/DEPLOY.md](docs/DEPLOY.md)**, com arqu
 
 ### cPanel (hospedagem compartilhada)
 
-1. Envie o projeto para uma pasta **fora** de `public_html` (ex.: `/home/usuario/protocolo`).
-2. Aponte o domínio/subdomínio para `protocolo/public`.
-3. Ajuste o `.env`. Em cPanel sem MySQL, use `DB_CONNECTION=sqlite`.
-4. Execute via Terminal do cPanel (ou SSH):
+O passo a passo completo (MySQL, Document Root, cron e backups) está em
+**[docs/DEPLOY.md § cPanel](docs/DEPLOY.md#2-cpanel-php-nativo--mysql)**. Resumo:
+
+1. Envie o projeto para uma pasta **fora** de `public_html` (ex.: `/home/usuario/protocolo`) e aponte o domínio/subdomínio para `protocolo/public`.
+2. Ajuste o `.env` (MySQL do cPanel, `APP_ENV=production`, `SESSION_SECURE_COOKIE=true`, `BACKUP_ENCRYPTION_KEY`, `SUPER_ADMIN_PASSWORD`). Deixe `TRUSTED_PROXIES` **vazio** no cPanel comum.
+3. Compile os assets localmente (`npm ci && npm run build`) e envie; instale as dependências com `composer install --no-dev --optimize-autoloader`.
+4. Pelo Terminal do cPanel:
    ```bash
-   composer install --no-dev --optimize-autoloader
    php artisan key:generate
-   npm ci && npm run build   # ou envie a pasta public/build já compilada
    php artisan migrate --force
    php artisan db:seed --class=RolePermissionSeeder --force
    php artisan db:seed --class=SuperAdminSeeder --force

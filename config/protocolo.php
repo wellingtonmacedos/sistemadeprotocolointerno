@@ -50,4 +50,18 @@ return [
     |
     */
     'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Utilitários MySQL (backup e restauração)
+    |--------------------------------------------------------------------------
+    |
+    | Nome ou caminho absoluto dos binários MySQL usados no backup e na
+    | restauração do banco. Em cPanel os utilitários normalmente existem, mas
+    | podem ficar fora do PATH do PHP/Cron — informe o caminho absoluto nesse
+    | caso (ex.: PROTOCOLO_MYSQLDUMP_BIN=/usr/bin/mysqldump).
+    |
+    */
+    'mysql_dump_binary' => env('PROTOCOLO_MYSQLDUMP_BIN', 'mysqldump'),
+    'mysql_client_binary' => env('PROTOCOLO_MYSQL_BIN', 'mysql'),
 ];

@@ -61,28 +61,154 @@ crontab -e
 * * * * * cd /var/www/protocolo && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-## 2. cPanel (SQLite / PHP nativo)
+## 2. cPanel (PHP nativo + MySQL)
 
-1. Envie os arquivos para fora de `public_html` e aponte o domínio/subdomínio para a pasta `public`.
-2. No `.env`, use SQLite: `DB_CONNECTION=sqlite` e `DB_DATABASE=/caminho/absoluto/database/database.sqlite`.
-3. Rode, pelo Terminal do cPanel (ou por uma tarefa cron pontual):
+Cenário padrão: **PHP nativo com MySQL** e o domínio/subdomínio apontando para a pasta `public`
+(Document Root editável). Os anexos e backups ficam no disco privado `local`
+(`storage/app/private`), fora da área pública — não é necessário `storage:link`.
+
+### 2.1 Pré-requisitos
+
+- **PHP 8.2+** selecionado no *MultiPHP Manager*, com as extensões: `pdo_mysql`, `mbstring`,
+  `openssl`, `fileinfo`, `zip`, `gd` (ou `imagick`).
+- `proc_open`/`exec` **habilitados** — usados pelo agendador e pelo dump/restauração do MySQL
+  (verifique em *Select PHP Version → Options* ou por `phpinfo()`).
+- **Terminal (ou SSH)** do cPanel. Sem Terminal, é possível executar os comandos por uma tarefa
+  cron pontual (rode `artisan`, veja 2.6).
+- `composer` (normalmente disponível no Terminal). Caso contrário, envie a pasta `vendor` já
+  instalada.
+- **Assets compilados localmente** — o cPanel não tem Node.js.
+
+### 2.2 Estrutura de diretórios
+
+Mantenha o projeto **fora** de `public_html` e aponte o domínio para `public`:
+
+```
+/home/USUARIO/protocolo/          ← projeto Laravel (não exposto)
+/home/USUARIO/protocolo/public/   ← Document Root do domínio/subdomínio
+```
+
+Em *Domains → (domínio/subdomínio) → Manage → **Document Root***, informe
+`/home/USUARIO/protocolo/public`.
+
+### 2.3 Preparo e envio dos arquivos
+
+Compile no ambiente local antes de enviar (evita precisar de Node/Composer no host):
 
 ```bash
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build
+```
+
+Envie o projeto por *File Manager* (envie um `.zip` e extraia) ou por `git clone` no Terminal.
+Não é necessário enviar `node_modules` nem `tests`.
+
+### 2.4 Banco de dados (MySQL)
+
+Em *MySQL Databases*: crie o banco e o usuário e adicione o usuário ao banco com
+**ALL PRIVILEGES**. Em cPanel os nomes são prefixados com a conta (ex.: `usuario_protocolo`).
+
+### 2.5 Arquivo `.env`
+
+```env
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://seu-dominio.com.br
+APP_TIMEZONE=America/Fortaleza
+APP_LOCALE=pt_BR
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=usuario_protocolo
+DB_USERNAME=usuario_protocolo
+DB_PASSWORD=senha-do-banco
+
+SESSION_DRIVER=database
+SESSION_ENCRYPT=true
+SESSION_SECURE_COOKIE=true
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+
+LOG_STACK=daily
+LOG_DAILY_DAYS=30
+
+# cPanel (Apache/LiteSpeed) não fica atrás de proxy: deixe vazio.
+TRUSTED_PROXIES=
+
+PROTOCOLO_MAX_UPLOAD_KB=10240
+BACKUP_ENCRYPTION_KEY=
+SUPER_ADMIN_EMAIL=superadmin@seu-dominio.com.br
+SUPER_ADMIN_PASSWORD=uma-senha-forte
+
+# Só informe se o backup MySQL acusar "mysqldump não disponível":
+# PROTOCOLO_MYSQLDUMP_BIN=/usr/bin/mysqldump
+# PROTOCOLO_MYSQL_BIN=/usr/bin/mysql
+```
+
+Gere as chaves:
+
+```bash
+php artisan key:generate
+php artisan key:generate --show   # copie a saída para BACKUP_ENCRYPTION_KEY
+```
+
+> Mantenha `TRUSTED_PROXIES` **vazio** no cPanel comum. Use `*` somente quando houver um
+> proxy/balanceador controlado à frente, para não permitir falsificação de IP/HTTPS.
+
+### 2.6 Migração e semeadura
+
+No Terminal do cPanel:
+
+```bash
+cd /home/USUARIO/protocolo
 php artisan migrate --force
-php artisan db:seed --class=RolePermissionSeeder --force
-php artisan db:seed --class=SuperAdminSeeder --force
-php artisan optimize
+php artisan db:seed --class=RolePermissionSeeder --force   # perfis e permissões
+php artisan db:seed --class=SuperAdminSeeder --force       # exige SUPER_ADMIN_PASSWORD no .env
+php artisan optimize                                       # config + routes + views
 ```
 
-4. Configure **uma única** tarefa cron por minuto:
+### 2.7 Permissões
+
+```bash
+chmod -R 755 storage bootstrap/cache
+```
+
+No cPanel o PHP normalmente roda como o próprio usuário da conta, então `755` costuma bastar;
+se o host usar outro usuário de PHP, use `775`.
+
+### 2.8 Agendador (Cron)
+
+Em *Cron Jobs*, crie **uma** tarefa por minuto (descubra o caminho do PHP em *Select PHP
+Version* — varia entre hosts: `/usr/local/bin/php`, `/usr/bin/php`, `ea-php82`, …):
 
 ```
-* * * * * /usr/bin/php /home/USUARIO/protocolo/artisan schedule:run >> /dev/null 2>&1
+* * * * * /usr/local/bin/php /home/USUARIO/protocolo/artisan schedule:run >> /dev/null 2>&1
 ```
 
-> Em cPanel não há Supervisor: a fila é processada pelo agendador
-> (`queue:work --stop-when-empty`), que roda a cada minuto. O `mysqldump` costuma não
-> estar disponível — nesse caso os backups usam o adaptador de SQLite.
+Isso processa a fila (`queue:work --stop-when-empty`, a cada minuto) e dispara o backup horário
+(`backup:run`).
+
+> Em cPanel não há Supervisor: a fila é processada pelo agendador.
+> Se `proc_open` estiver **bloqueado**, o agendador não consegue invocar comandos — nesse caso
+> crie tarefas cron diretas:
+> `... artisan queue:work --stop-when-empty --max-time=280` (a cada minuto) e
+> `... artisan backup:run` (a cada hora).
+
+### 2.9 HTTPS
+
+Ative o **AutoSSL** (*SSL/TLS Status*) e acesse sempre por `https://`. Com
+`SESSION_SECURE_COOKIE=true`, o login **não persiste por HTTP**.
+
+### 2.10 Backups em cPanel (MySQL)
+
+- O dump usa **`mysqldump`** (`--single-transaction`) e a restauração usa o cliente **`mysql`**;
+  ambos exigem `proc_open` habilitado e os binários acessíveis (ajuste `PROTOCOLO_MYSQLDUMP_BIN`
+  / `PROTOCOLO_MYSQL_BIN` — ver 2.5).
+- A **restauração da plataforma** (banco inteiro) funciona normalmente.
+- A **restauração por Câmara** cria um banco temporário (`CREATE DATABASE`) — privilégio
+  normalmente **indisponível** em cPanel. Nesse cenário, use a restauração da plataforma ou o
+  **Backup Wizard / phpMyAdmin** do cPanel para cópia manual do banco.
 
 ## 3. Monitoramento
 
