@@ -70,7 +70,12 @@ Cenário padrão: **PHP nativo com MySQL** e o domínio/subdomínio apontando pa
 ### 2.1 Pré-requisitos
 
 - **PHP 8.2+** selecionado no *MultiPHP Manager*, com as extensões: `pdo_mysql`, `mbstring`,
-  `openssl`, `fileinfo`, `zip`, `gd` (ou `imagick`).
+  `openssl`, **`fileinfo`**, `zip`, `gd`.
+  - **`fileinfo` é obrigatória**: o Laravel usa `finfo` para detectar o MIME dos uploads
+    (anexos, logos e envio/restauração de backup). Sem ela, `UploadedFile::getMimeType()`
+    lança exceção e os uploads falham. Habilite em *Select PHP Version → Extensions*; se não
+    aparecer na lista, solicite ao host — é uma extensão padrão do PHP.
+  - `intl` e `imagick` **não são usadas** pelo sistema — opcionais.
 - `proc_open`/`exec` **habilitados** — usados pelo agendador e pelo dump/restauração do MySQL
   (verifique em *Select PHP Version → Options* ou por `phpinfo()`).
 - **Terminal (ou SSH)** do cPanel. Sem Terminal, é possível executar os comandos por uma tarefa
@@ -168,6 +173,16 @@ php artisan db:seed --class=SuperAdminSeeder --force       # exige SUPER_ADMIN_P
 php artisan optimize                                       # config + routes + views
 ```
 
+**Sem Terminal:** use uma tarefa cron pontual (*Cron Jobs* → *Add New Cron Job*), agendada para o
+próximo minuto, e **remova-a logo depois**. É um único comando (uma linha):
+
+```
+cd $HOME/protocolo && /opt/cpanel/ea-php82/root/usr/bin/php artisan migrate --force >> storage/logs/deploy.log 2>&1 && /opt/cpanel/ea-php82/root/usr/bin/php artisan db:seed --class=RolePermissionSeeder --force >> storage/logs/deploy.log 2>&1 && /opt/cpanel/ea-php82/root/usr/bin/php artisan db:seed --class=SuperAdminSeeder --force >> storage/logs/deploy.log 2>&1 && /opt/cpanel/ea-php82/root/usr/bin/php artisan optimize >> storage/logs/deploy.log 2>&1
+```
+
+Acompanhe o resultado em `storage/logs/deploy.log` (o cPanel também envia a saída do cron por
+e-mail). Se `$HOME` não for interpretado, troque por `/home/SEU_USUARIO`.
+
 ### 2.7 Permissões
 
 ```bash
@@ -179,11 +194,12 @@ se o host usar outro usuário de PHP, use `775`.
 
 ### 2.8 Agendador (Cron)
 
-Em *Cron Jobs*, crie **uma** tarefa por minuto (descubra o caminho do PHP em *Select PHP
-Version* — varia entre hosts: `/usr/local/bin/php`, `/usr/bin/php`, `ea-php82`, …):
+Em *Cron Jobs*, crie **uma** tarefa por minuto. Use o caminho do PHP CLI do EA PHP 8.2
+(`/opt/cpanel/ea-php82/root/usr/bin/php`); varia entre hosts (`/usr/local/bin/php`, `/usr/bin/php`,
+`ea-php82`, …):
 
 ```
-* * * * * /usr/local/bin/php /home/USUARIO/protocolo/artisan schedule:run >> /dev/null 2>&1
+* * * * * /opt/cpanel/ea-php82/root/usr/bin/php /home/USUARIO/protocolo/artisan schedule:run >> /dev/null 2>&1
 ```
 
 Isso processa a fila (`queue:work --stop-when-empty`, a cada minuto) e dispara o backup horário
