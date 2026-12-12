@@ -36,7 +36,9 @@ return new class extends Migration
             $table->string('conclusion_status', 40)->nullable();
             $table->timestamps();
 
-            $table->index(['legislative_flow_version_id', 'position']);
+            // Nome explícito: o gerado automaticamente excede o limite de 64
+            // caracteres para identificadores no MySQL.
+            $table->index(['legislative_flow_version_id', 'position'], 'lfs_version_position_index');
             $table->index(['institution_id']);
         });
     }
