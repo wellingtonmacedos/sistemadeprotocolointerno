@@ -19,6 +19,7 @@ use App\Http\Controllers\PostVotingActionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PropositionController;
 use App\Http\Controllers\PropositionForwardingController;
+use App\Http\Controllers\PropositionTemplateController;
 use App\Http\Controllers\QuorumSettingController;
 use App\Http\Controllers\SessionAgendaItemController;
 use App\Http\Controllers\VotingController;
@@ -142,6 +143,14 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         Route::delete('/pos-votacao/{action}', [PostVotingActionController::class, 'destroy'])
             ->middleware('permission:votings.post_actions')->name('post_voting.destroy');
     });
+
+    // Modelos de proposição (conteúdo padrão por tipo de proposição)
+    Route::resource('modelos-proposicao', PropositionTemplateController::class)
+        ->except(['show'])
+        ->parameters(['modelos-proposicao' => 'template'])
+        ->names('proposition-templates')
+        ->middlewareFor(['index'], 'permission:proposition_templates.view')
+        ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'permission:proposition_templates.manage');
 
     // Setores
     Route::resource('setores', SectorController::class)

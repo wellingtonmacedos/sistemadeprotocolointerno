@@ -15,6 +15,7 @@ use App\Models\Commission;
 use App\Models\Councilor;
 use App\Models\Proposition;
 use App\Models\PropositionAttachment;
+use App\Models\PropositionTemplate;
 use App\Models\User;
 use App\Services\AttachmentService;
 use App\Services\AuditLogger;
@@ -74,6 +75,7 @@ class PropositionController extends Controller
             'modalities' => PropositionModality::options(),
             'origins' => PropositionOrigin::options(),
             'councilors' => $this->activeCouncilors(),
+            'templates' => PropositionTemplate::where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 

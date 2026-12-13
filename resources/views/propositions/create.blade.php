@@ -8,6 +8,24 @@
           class="space-y-6">
         @csrf
 
+        @if ($templates->isNotEmpty())
+            <div class="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4">
+                <label for="template-selector" class="mb-1 block text-sm font-medium text-indigo-900">Novo a partir de um modelo</label>
+                <select id="template-selector"
+                        class="w-full max-w-md rounded-lg border border-indigo-300 px-3 py-2 text-sm">
+                    <option value="">— Selecione um modelo (opcional) —</option>
+                    @foreach ($templates as $template)
+                        <option value="{{ $template->id }}">
+                            {{ $template->name }}{{ $template->modality ? ' · '.$template->modality->label() : '' }}
+                        </option>
+                    @endforeach
+                </select>
+                <p class="mt-1 text-xs text-indigo-700">
+                    Selecione o autor acima antes de escolher o modelo. Os campos de título, ementa, texto e justificativa serão preenchidos e podem ser editados.
+                </p>
+            </div>
+        @endif
+
         <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 class="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Dados da proposição</h2>
 
@@ -133,5 +151,83 @@
 
     @push('scripts')
         @include('propositions.partials.author-toggle')
+
+        @php
+            $tenant = \App\Support\Tenant::get();
+            $templatesPayload = $templates->mapWithKeys(fn ($t) => [
+                (string) $t->id => [
+                    'modality' => $t->modality?->value,
+                    'title' => $t->title,
+                    'ementa' => $t->ementa,
+                    'text' => $t->text,
+                    'justification' => $t->justification,
+                ],
+            ])->all();
+        @endphp
+        <script type="application/json" id="proposition-templates-data">
+            {!! json_encode([
+                'templates' => $templatesPayload,
+                'vars' => [
+                    'ano' => now()->year,
+                    'data' => now()->format('d/m/Y'),
+                    'municipio' => $tenant?->name ?? '',
+                ],
+            ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}
+        </script>
+        <script>
+            (function () {
+                const selector = document.getElementById('template-selector');
+                const node = document.getElementById('proposition-templates-data');
+                if (!selector || !node) return;
+
+                let data;
+                try { data = JSON.parse(node.textContent); } catch (e) { return; }
+
+                const form = selector.closest('form');
+                const field = (name) => form ? form.querySelector('[name="' + name + '"]') : null;
+
+                const authorName = () => {
+                    const councilor = document.getElementById('author-councilor');
+                    if (councilor && councilor.value) {
+                        return councilor.options[councilor.selectedIndex].text.trim().split(' · ')[0];
+                    }
+                    const external = document.getElementById('author-external');
+                    return external && external.value ? external.value.trim() : '';
+                };
+
+                const apply = (value, vars) => {
+                    if (!value) return value;
+                    return value.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, key) =>
+                        Object.prototype.hasOwnProperty.call(vars, key) ? vars[key] : match);
+                };
+
+                selector.addEventListener('change', () => {
+                    const tpl = data.templates[selector.value];
+                    if (!tpl) return;
+
+                    if (!window.confirm('Preencher os campos com o modelo selecionado? O conteúdo atual desses campos será substituído.')) {
+                        selector.value = '';
+                        return;
+                    }
+
+                    const vars = Object.assign({}, data.vars, { autor: authorName() });
+
+                    const set = (name, value) => {
+                        const el = field(name);
+                        if (el && value) el.value = apply(value, vars);
+                    };
+
+                    set('title', tpl.title);
+                    set('ementa', tpl.ementa);
+                    set('text', tpl.text);
+                    set('justification', tpl.justification);
+
+                    if (tpl.modality) {
+                        const modality = field('modality');
+                        if (modality) modality.value = tpl.modality;
+                    }
+                });
+            })();
+        </script>
     @endpush
 @endsection

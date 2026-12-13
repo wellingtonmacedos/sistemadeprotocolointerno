@@ -31,6 +31,9 @@ class RolePermissionSeeder extends Seeder
             'propositions.review', 'propositions.register',
             'propositions.forward', 'propositions.opinion',
         ],
+        'proposition_templates' => [
+            'proposition_templates.view', 'proposition_templates.manage',
+        ],
         'backups' => [
             'backups.view', 'backups.create', 'backups.download',
             'backups.restore', 'backups.delete', 'backups.settings',
@@ -56,6 +59,7 @@ class RolePermissionSeeder extends Seeder
             'protocols.movements.correct', 'protocols.movements.correct_destination',
             'propositions.view', 'propositions.create', 'propositions.review', 'propositions.register',
             'propositions.forward', 'propositions.opinion',
+            'proposition_templates.view', 'proposition_templates.manage',
             'backups.view', 'backups.create', 'backups.download', 'backups.restore',
             'backups.delete', 'backups.settings', 'audit.view', 'reports.view',
         ]],
@@ -71,6 +75,7 @@ class RolePermissionSeeder extends Seeder
             'protocols.movements.correct',
             'propositions.view', 'propositions.create', 'propositions.review', 'propositions.register',
             'propositions.forward', 'propositions.opinion',
+            'proposition_templates.view', 'proposition_templates.manage',
             'audit.view', 'reports.view',
         ]],
         'recepcao_protocolo' => ['name' => 'Recepção / Protocolo', 'permissions' => [
@@ -103,6 +108,7 @@ class RolePermissionSeeder extends Seeder
             'protocols.receive_commission', 'protocols.dispatch_commission',
             'propositions.view', 'propositions.review', 'propositions.register', 'reports.view',
             'propositions.forward', 'propositions.opinion',
+            'proposition_templates.view', 'proposition_templates.manage',
         ]],
     ];
 

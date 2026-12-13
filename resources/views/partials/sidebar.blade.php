@@ -7,6 +7,7 @@
         ['label' => 'Painel', 'route' => 'painel', 'icon' => 'M3 12l9-9 9 9M5 10v10h14V10', 'when' => true],
         ['label' => 'Protocolos', 'route' => 'protocols.index', 'icon' => 'M9 12h6m-6 4h6M7 4h10v16H7z', 'when' => $user->hasPermission('protocols.view')],
         ['label' => 'Proposições', 'route' => 'propositions.index', 'icon' => 'M4 6h16M4 12h16M4 18h10', 'when' => $user->hasPermission('propositions.view')],
+        ['label' => 'Modelos de Proposição', 'route' => 'proposition-templates.index', 'icon' => 'M9 12h6m-6 4h6M7 4h10v16H7zM5 2h9l5 5v15H5z', 'when' => $user->hasPermission('proposition_templates.view')],
         ['label' => 'Setores', 'route' => 'sectors.index', 'icon' => 'M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M9 13h.01M9 17h.01', 'when' => $user->hasPermission('sectors.view')],
         ['label' => 'Comissões', 'route' => 'commissions.index', 'icon' => 'M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87M12 12a4 4 0 100-8 4 4 0 000 8z', 'when' => $user->hasPermission('commissions.view')],
         ['label' => 'Minhas Comissões', 'route' => 'commissions.mine', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4', 'when' => ! empty($myCommissionIds)],
