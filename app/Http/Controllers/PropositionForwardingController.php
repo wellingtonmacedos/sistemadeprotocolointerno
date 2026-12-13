@@ -8,23 +8,50 @@ use App\Models\PropositionForwarding;
 use App\Services\AuditLogger;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
- * FASE 2 — Encaminhamento de proposições para comissões e acompanhamento da situação.
+ * FASE 2 — Encaminhamento de proposições para comissões ou setores e
+ * acompanhamento da situação.
  */
 class PropositionForwardingController extends Controller
 {
     public function store(Request $request, Proposition $proposition)
     {
         $data = $request->validate([
-            'commission_id' => ['required', Tenant::scopedExists('commissions')],
+            'destination_type' => ['nullable', Rule::in(['commission', 'sector'])],
+            'commission_id' => ['nullable', Tenant::scopedExists('commissions')],
+            'sector_id' => ['nullable', Tenant::scopedExists('sectors')],
             'deadline' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:2000'],
-        ], [], ['commission_id' => 'comissão']);
+        ], [], ['commission_id' => 'comissão', 'sector_id' => 'setor', 'destination_type' => 'destino']);
+
+        $destinationType = $data['destination_type'] ?? null;
+        $commissionId = $data['commission_id'] ?? null;
+        $sectorId = $data['sector_id'] ?? null;
+
+        // Exatamente um destino: comissão OU setor.
+        if ($destinationType === 'commission') {
+            $sectorId = null;
+        } elseif ($destinationType === 'sector') {
+            $commissionId = null;
+        } elseif ($commissionId !== null && $sectorId !== null) {
+            throw ValidationException::withMessages(['destination_type' => 'Selecione apenas um destino: comissão ou setor.']);
+        }
+
+        if ($commissionId === null && $sectorId === null) {
+            $field = $destinationType === 'sector' ? 'sector_id' : 'commission_id';
+
+            throw ValidationException::withMessages([
+                $field => $field === 'sector_id' ? 'Selecione o setor de destino.' : 'Selecione a comissão de destino.',
+            ]);
+        }
 
         $forwarding = $proposition->forwardings()->create([
             'institution_id' => $proposition->institution_id,
-            'commission_id' => $data['commission_id'],
+            'commission_id' => $commissionId,
+            'sector_id' => $sectorId,
             'status' => ForwardingStatus::AGUARDANDO_RECEBIMENTO,
             'deadline' => $data['deadline'] ?? null,
             'notes' => $data['notes'] ?? null,
@@ -32,17 +59,20 @@ class PropositionForwardingController extends Controller
             'forwarded_at' => now(),
         ]);
 
+        $forwarding->load(['commission', 'sector']);
+
         AuditLogger::log('proposition.forwarded', $proposition, [], [
             'commission_id' => $forwarding->commission_id,
-            'commission' => $forwarding->commission?->name,
-        ], 'Encaminhada à comissão '.($forwarding->commission?->acronym ?? $forwarding->commission?->name).'.');
+            'sector_id' => $forwarding->sector_id,
+            'destination' => $forwarding->destinationName(),
+        ], 'Encaminhada para '.$forwarding->destinationName().'.');
 
-        return back()->with('success', 'Proposição encaminhada à comissão.');
+        return back()->with('success', 'Proposição encaminhada para '.$forwarding->destinationName().'.');
     }
 
     public function receive(Request $request, PropositionForwarding $forwarding)
     {
-        $this->authorizeCommissionAction($request, $forwarding->commission_id);
+        $this->authorizeDestinationAction($request, $forwarding);
 
         if ($forwarding->received_at === null) {
             $forwarding->update([
@@ -52,8 +82,8 @@ class PropositionForwardingController extends Controller
             ]);
 
             AuditLogger::log('proposition.forwarding_received', $forwarding->proposition, [], [
-                'commission' => $forwarding->commission?->name,
-            ], 'Recebimento confirmado pela comissão.');
+                'destination' => $forwarding->destinationName(),
+            ], 'Recebimento confirmado por '.$forwarding->destinationName().'.');
         }
 
         return back()->with('success', 'Recebimento registrado.');
@@ -61,7 +91,7 @@ class PropositionForwardingController extends Controller
 
     public function updateStatus(Request $request, PropositionForwarding $forwarding)
     {
-        $this->authorizeCommissionAction($request, $forwarding->commission_id);
+        $this->authorizeDestinationAction($request, $forwarding);
 
         $data = $request->validate([
             'status' => ['required', 'in:'.implode(',', array_keys(ForwardingStatus::manualOptions()))],
@@ -91,7 +121,7 @@ class PropositionForwardingController extends Controller
         ], [], ['justification' => 'justificativa']);
 
         AuditLogger::log('proposition.forwarding_cancelled', $forwarding->proposition, [
-            'commission' => $forwarding->commission?->name,
+            'destination' => $forwarding->destinationName(),
             'status' => $forwarding->status->value,
         ], [], 'Encaminhamento cancelado. Justificativa: '.$data['justification']);
 
@@ -102,18 +132,37 @@ class PropositionForwardingController extends Controller
 
     /**
      * Recebimento e movimentação da situação: permitido a quem possui a
-     * permissão global de encaminhar OU a qualquer membro ativo da comissão
-     * de destino. Criar/cancelar encaminhamento continua restrito à permissão.
+     * permissão global de encaminhar OU a qualquer membro ativo da comissão de
+     * destino OU a um usuário pertencente ao setor de destino.
+     * Criar/cancelar encaminhamento continua restrito à permissão.
      */
-    private function authorizeCommissionAction(Request $request, ?int $commissionId): void
+    private function authorizeDestinationAction(Request $request, PropositionForwarding $forwarding): void
     {
         $user = $request->user();
 
-        $allowed = $user !== null && (
-            $user->hasPermission('propositions.forward')
-            || ($commissionId !== null && $user->isActiveCommissionMember((int) $commissionId))
-        );
+        if ($user === null) {
+            abort(403);
+        }
 
-        abort_unless($allowed, 403, 'Apenas membros da comissão ou perfis autorizados podem movimentar este encaminhamento.');
+        if ($user->hasPermission('propositions.forward')) {
+            return;
+        }
+
+        if ($forwarding->commission_id !== null) {
+            abort_unless(
+                $user->isActiveCommissionMember((int) $forwarding->commission_id),
+                403,
+                'Apenas membros da comissão ou perfis autorizados podem movimentar este encaminhamento.'
+            );
+
+            return;
+        }
+
+        // Destino é um setor: somente quem pertence ao setor pode movimentar.
+        abort_unless(
+            $forwarding->sector_id !== null && (int) $user->sector_id === (int) $forwarding->sector_id,
+            403,
+            'Apenas usuários do setor de destino ou perfis autorizados podem movimentar este encaminhamento.'
+        );
     }
 }

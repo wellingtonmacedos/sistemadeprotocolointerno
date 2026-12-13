@@ -170,7 +170,7 @@ class PropositionIntegrationTest extends TestCase
         $this->actingAs($admin)
             ->get(route('propositions.show', $proposition))
             ->assertOk()
-            ->assertSee('Encaminhada à comissão')
+            ->assertSee('Encaminhada para')
             ->assertSee('Parecer registrado');
     }
 
@@ -234,6 +234,88 @@ class PropositionIntegrationTest extends TestCase
         $this->actingAs($councilorUser)->post(route('propositions.forwardings.store', $proposition), [
             'commission_id' => $commission->id,
         ])->assertForbidden();
+
+        $this->assertSame(0, PropositionForwarding::withoutGlobalScopes()->count());
+    }
+
+    public function test_forwards_proposition_to_sector_and_user_of_sector_confirms_receipt(): void
+    {
+        $institution = $this->makeInstitution();
+        $admin = $this->makeUser($institution);
+        $sector = $this->makeSector($institution, 'Secretaria');
+        $sectorUser = $this->makeUser($institution, 'vereador', ['sector_id' => $sector->id]);
+        $proposition = $this->makeProposition($institution);
+
+        $this->actingAs($admin)->post(route('propositions.forwardings.store', $proposition), [
+            'destination_type' => 'sector',
+            'sector_id' => $sector->id,
+            'deadline' => '2026-02-15',
+        ])->assertRedirect();
+
+        $forwarding = PropositionForwarding::firstOrFail();
+        $this->assertSame($sector->id, $forwarding->sector_id);
+        $this->assertNull($forwarding->commission_id);
+        $this->assertSame(ForwardingStatus::AGUARDANDO_RECEBIMENTO, $forwarding->status);
+
+        // Um usuário do setor de destino pode confirmar o recebimento.
+        $this->actingAs($sectorUser)
+            ->post(route('propositions.forwardings.receive', $forwarding))
+            ->assertRedirect();
+
+        $forwarding->refresh();
+        $this->assertSame(ForwardingStatus::EM_ANALISE, $forwarding->status);
+        $this->assertNotNull($forwarding->received_at);
+        $this->assertSame($sectorUser->id, $forwarding->received_by);
+    }
+
+    public function test_user_from_another_sector_cannot_receive_sector_forwarding(): void
+    {
+        $institution = $this->makeInstitution();
+        $admin = $this->makeUser($institution);
+        $sector = $this->makeSector($institution, 'Secretaria');
+        $otherSector = $this->makeSector($institution, 'Financeiro');
+        $outsider = $this->makeUser($institution, 'vereador', ['sector_id' => $otherSector->id]);
+        $proposition = $this->makeProposition($institution);
+
+        $this->actingAs($admin)->post(route('propositions.forwardings.store', $proposition), [
+            'destination_type' => 'sector',
+            'sector_id' => $sector->id,
+        ])->assertRedirect();
+
+        $forwarding = PropositionForwarding::firstOrFail();
+
+        $this->actingAs($outsider)
+            ->post(route('propositions.forwardings.receive', $forwarding))
+            ->assertForbidden();
+
+        $this->assertNull($forwarding->fresh()->received_at);
+    }
+
+    public function test_cannot_forward_to_sector_of_another_institution(): void
+    {
+        $a = $this->makeInstitution();
+        $b = $this->makeInstitution();
+        $adminA = $this->makeUser($a);
+        $sectorB = $this->makeSector($b, 'Setor B');
+        $proposition = $this->makeProposition($a);
+
+        $this->actingAs($adminA)->post(route('propositions.forwardings.store', $proposition), [
+            'destination_type' => 'sector',
+            'sector_id' => $sectorB->id,
+        ])->assertSessionHasErrors('sector_id');
+
+        $this->assertSame(0, PropositionForwarding::withoutGlobalScopes()->count());
+    }
+
+    public function test_forwarding_requires_a_destination(): void
+    {
+        $institution = $this->makeInstitution();
+        $admin = $this->makeUser($institution);
+        $proposition = $this->makeProposition($institution);
+
+        $this->actingAs($admin)->post(route('propositions.forwardings.store', $proposition), [
+            'destination_type' => 'sector',
+        ])->assertSessionHasErrors('sector_id');
 
         $this->assertSame(0, PropositionForwarding::withoutGlobalScopes()->count());
     }

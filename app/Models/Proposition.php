@@ -18,7 +18,7 @@ class Proposition extends Model
 
     protected $fillable = [
         'institution_id', 'modality', 'origin', 'number', 'year', 'official_number', 'title',
-        'ementa', 'text', 'justification', 'observations', 'author_councilor_id',
+        'ementa', 'text', 'justification', 'addressee', 'observations', 'author_councilor_id',
         'author_external_name',
         'status', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_notes',
         'registered_by', 'registered_at', 'created_by',

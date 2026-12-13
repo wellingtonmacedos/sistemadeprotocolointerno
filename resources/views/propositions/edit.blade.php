@@ -87,6 +87,15 @@
                 </div>
 
                 <div class="md:col-span-2">
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Destinatário</label>
+                    <textarea name="addressee" rows="3"
+                              placeholder="Ao Excelentíssimo Senhor&#10;NOME DO DESTINATÁRIO&#10;Cargo"
+                              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ old('addressee', $proposition->addressee) }}</textarea>
+                    <p class="mt-1 text-xs text-slate-400">Bloco de destinatário exibido no PDF. Ex.: "Ao Excelentíssimo Senhor / Nome / Cargo".</p>
+                    @error('addressee') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="md:col-span-2">
                     <label class="mb-1 block text-sm font-medium text-slate-700">Ementa *</label>
                     <textarea name="ementa" rows="3" required
                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ old('ementa', $proposition->ementa) }}</textarea>

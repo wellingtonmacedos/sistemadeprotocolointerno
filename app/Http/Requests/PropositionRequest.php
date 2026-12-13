@@ -32,6 +32,12 @@ class PropositionRequest extends FormRequest
         $isLegislative = fn () => $this->input('origin') === PropositionOrigin::LEGISLATIVO->value;
 
         return [
+            // O Super Admin (sem câmara) precisa escolher a câmara ao criar a proposição.
+            'institution_id' => [
+                Rule::requiredIf(fn () => $this->user()?->isSuperAdmin() && $this->isMethod('post')),
+                'nullable',
+                'exists:institutions,id',
+            ],
             'modality' => ['required', Rule::in(array_keys(PropositionModality::options()))],
             'origin' => ['required', Rule::in(array_keys(PropositionOrigin::options()))],
             'author_councilor_id' => [
@@ -51,6 +57,7 @@ class PropositionRequest extends FormRequest
             'ementa' => ['required', 'string'],
             'text' => ['nullable', 'string'],
             'justification' => ['nullable', 'string'],
+            'addressee' => ['nullable', 'string'],
             'observations' => ['nullable', 'string'],
             'attachments' => ['nullable', 'array'],
             'attachments.*' => ['file', 'mimes:pdf,jpg,jpeg,png'],

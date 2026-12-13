@@ -13,9 +13,11 @@ use App\Http\Requests\PropositionRequest;
 use App\Models\AuditLog;
 use App\Models\Commission;
 use App\Models\Councilor;
+use App\Models\Institution;
 use App\Models\Proposition;
 use App\Models\PropositionAttachment;
 use App\Models\PropositionTemplate;
+use App\Models\Sector;
 use App\Models\User;
 use App\Services\AttachmentService;
 use App\Services\AuditLogger;
@@ -76,12 +78,18 @@ class PropositionController extends Controller
             'origins' => PropositionOrigin::options(),
             'councilors' => $this->activeCouncilors(),
             'templates' => PropositionTemplate::where('is_active', true)->orderBy('name')->get(),
+            'institutions' => auth()->user()->isSuperAdmin() ? Institution::orderBy('name')->get() : collect(),
         ]);
     }
 
     public function store(PropositionRequest $request)
     {
         $data = collect($request->validated())->except('attachments')->all();
+
+        // O Super Admin não pertence a uma câmara: ele escolhe a câmara no formulário.
+        $data['institution_id'] = $request->user()->isSuperAdmin()
+            ? ($data['institution_id'] ?? null)
+            : Tenant::id();
 
         $proposition = $this->service->create($data, $request->user());
 
@@ -97,7 +105,7 @@ class PropositionController extends Controller
     {
         $proposition->load([
             'author', 'authors', 'attachments.uploader', 'reviewer', 'registrar',
-            'forwardings.commission', 'forwardings.forwardedBy', 'forwardings.receivedBy', 'forwardings.completedBy',
+            'forwardings.commission', 'forwardings.sector', 'forwardings.forwardedBy', 'forwardings.receivedBy', 'forwardings.completedBy',
             'opinions.commission', 'opinions.rapporteur', 'opinions.registrar', 'opinions.attachment',
             'agendaItems.session',
             'votings.session', 'votings.registrar', 'votings.records.councilor',
@@ -114,6 +122,7 @@ class PropositionController extends Controller
         return view('propositions.show', [
             'proposition' => $proposition,
             'commissions' => Commission::where('is_active', true)->orderBy('display_order')->orderBy('name')->get(),
+            'sectors' => Sector::where('is_active', true)->orderBy('display_order')->orderBy('name')->get(),
             'councilors' => $this->activeCouncilors(),
             'timeline' => $timeline,
             'forwardingStatuses' => ForwardingStatus::manualOptions(),
@@ -148,6 +157,8 @@ class PropositionController extends Controller
         }
 
         $data = collect($request->validated())->except('attachments')->all();
+        // A câmara da proposição é imutável após a criação.
+        unset($data['institution_id']);
 
         $this->service->update($proposition, $data);
 
@@ -246,7 +257,7 @@ class PropositionController extends Controller
         $pdf = Pdf::loadView('propositions.pdf.document', [
             'proposition' => $proposition,
             'institution' => $institution,
-        ]);
+        ])->setOption('enable_php', true);
 
         return $pdf->stream('proposicao-'.$proposition->id.'.pdf');
     }

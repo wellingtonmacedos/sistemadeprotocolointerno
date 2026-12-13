@@ -5,7 +5,7 @@
 
 <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <h3 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Encaminhamentos para comissões</h3>
+        <h3 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Encaminhamentos para comissões ou setores</h3>
         <span class="text-xs text-slate-400">{{ $proposition->forwardings->count() }} registro(s)</span>
     </div>
 
@@ -13,17 +13,40 @@
         <form method="POST" action="{{ route('propositions.forwardings.store', $proposition) }}"
               class="mt-4 grid grid-cols-1 gap-3 border-b border-slate-100 pb-4 sm:grid-cols-4">
             @csrf
-            <div class="sm:col-span-2">
-                <label class="mb-1 block text-sm font-medium text-slate-700">Comissão</label>
-                <select name="commission_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                    <option value="">Selecione…</option>
-                    @foreach ($commissions as $commission)
-                        <option value="{{ $commission->id }}">
-                            {{ $commission->acronym ? $commission->acronym.' — ' : '' }}{{ $commission->name }}
-                        </option>
-                    @endforeach
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Destino</label>
+                <select name="destination_type" data-forwarding-destination
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="commission">Comissão</option>
+                    <option value="sector">Setor</option>
                 </select>
-                @error('commission_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                @error('destination_type') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <div data-forwarding-field="commission">
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Comissão</label>
+                    <select name="commission_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">Selecione…</option>
+                        @foreach ($commissions as $commission)
+                            <option value="{{ $commission->id }}">
+                                {{ $commission->acronym ? $commission->acronym.' — ' : '' }}{{ $commission->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('commission_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <div data-forwarding-field="sector" class="hidden">
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Setor</label>
+                    <select name="sector_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">Selecione…</option>
+                        @foreach ($sectors as $sector)
+                            <option value="{{ $sector->id }}">
+                                {{ $sector->acronym ? $sector->acronym.' — ' : '' }}{{ $sector->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('sector_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
             </div>
             <div>
                 <label class="mb-1 block text-sm font-medium text-slate-700">Prazo</label>
@@ -46,14 +69,20 @@
     <div class="mt-4 space-y-4">
         @forelse ($proposition->forwardings as $forwarding)
             @php
-                // Receber/movimentar: quem tem a permissão global ou é membro ativo da comissão.
-                $canAct = $canForward || $user->isActiveCommissionMember((int) $forwarding->commission_id);
+                // Receber/movimentar: permissão global, membro ativo da comissão
+                // de destino ou usuário pertencente ao setor de destino.
+                $canAct = $canForward
+                    || (! $forwarding->isSectorDestination() && $user->isActiveCommissionMember((int) $forwarding->commission_id))
+                    || ($forwarding->isSectorDestination() && (int) $user->sector_id === (int) $forwarding->sector_id);
             @endphp
             <div class="rounded-xl border border-slate-200 p-4">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-sm font-semibold text-slate-800">
-                            {{ $forwarding->commission?->acronym ? $forwarding->commission->acronym.' — ' : '' }}{{ $forwarding->commission?->name }}
+                            <span class="mr-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500">
+                                {{ $forwarding->isSectorDestination() ? 'Setor' : 'Comissão' }}
+                            </span>
+                            {{ $forwarding->destinationName() }}
                         </p>
                         <p class="mt-1 text-xs text-slate-400">
                             Encaminhada em {{ $forwarding->forwarded_at?->format('d/m/Y H:i') ?? '—' }}
@@ -135,3 +164,27 @@
     'councilors' => $councilors,
     'opinionResults' => $opinionResults,
 ])
+
+<script>
+    (function () {
+        // Alterna o campo de destino (comissão/setor) do formulário de encaminhamento.
+        var selector = document.querySelector('[data-forwarding-destination]');
+        if (!selector) return;
+
+        var fields = {
+            commission: document.querySelector('[data-forwarding-field="commission"]'),
+            sector: document.querySelector('[data-forwarding-field="sector"]'),
+        };
+
+        function sync() {
+            Object.keys(fields).forEach(function (key) {
+                if (fields[key]) {
+                    fields[key].classList.toggle('hidden', selector.value !== key);
+                }
+            });
+        }
+
+        selector.addEventListener('change', sync);
+        sync();
+    })();
+</script>

@@ -111,9 +111,9 @@
                         <dd class="text-sm text-slate-700">{{ $proposition->status->label() }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Comissão responsável</dt>
+                        <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Destino responsável</dt>
                         <dd class="text-sm text-slate-700">
-                            {{ $openForwarding?->commission?->name ?? '—' }}
+                            {{ $openForwarding?->destinationName() ?? '—' }}
                         </dd>
                     </div>
                     <div>
@@ -213,7 +213,7 @@
                                 <ul class="divide-y divide-slate-100">
                                     @foreach ($proposition->forwardings as $forwarding)
                                         <li class="flex items-center justify-between gap-3 py-2">
-                                            <span class="text-sm text-slate-700">{{ $forwarding->commission?->name }}</span>
+                                            <span class="text-sm text-slate-700">{{ $forwarding->destinationName() }}</span>
                                             <x-badge :color="$forwarding->status->badge()">{{ $forwarding->status->label() }}</x-badge>
                                         </li>
                                     @endforeach

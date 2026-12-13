@@ -21,7 +21,7 @@
                     @endforeach
                 </select>
                 <p class="mt-1 text-xs text-indigo-700">
-                    Selecione o autor acima antes de escolher o modelo. Os campos de título, ementa, texto e justificativa serão preenchidos e podem ser editados.
+                    Selecione o autor acima antes de escolher o modelo. Os campos de título, destinatário, ementa, texto e justificativa serão preenchidos e podem ser editados.
                 </p>
             </div>
         @endif
@@ -30,6 +30,21 @@
             <h2 class="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Dados da proposição</h2>
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                @if ($institutions->isNotEmpty())
+                    <div class="md:col-span-2">
+                        <label class="mb-1 block text-sm font-medium text-slate-700">Câmara *</label>
+                        <select name="institution_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <option value="">Selecione a câmara...</option>
+                            @foreach ($institutions as $institution)
+                                <option value="{{ $institution->id }}" @selected((string) old('institution_id') === (string) $institution->id)>
+                                    {{ $institution->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('institution_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                @endif
+
                 <div>
                     <label class="mb-1 block text-sm font-medium text-slate-700">Modalidade *</label>
                     <select name="modality" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -99,6 +114,15 @@
                 </div>
 
                 <div class="md:col-span-2">
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Destinatário</label>
+                    <textarea name="addressee" rows="3"
+                              placeholder="Ao Excelentíssimo Senhor&#10;NOME DO DESTINATÁRIO&#10;Cargo"
+                              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ old('addressee') }}</textarea>
+                    <p class="mt-1 text-xs text-slate-400">Bloco de destinatário exibido no PDF. Ex.: "Ao Excelentíssimo Senhor / Nome / Cargo".</p>
+                    @error('addressee') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="md:col-span-2">
                     <label class="mb-1 block text-sm font-medium text-slate-700">Ementa *</label>
                     <textarea name="ementa" rows="3" required
                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ old('ementa') }}</textarea>
@@ -158,6 +182,7 @@
                 (string) $t->id => [
                     'modality' => $t->modality?->value,
                     'title' => $t->title,
+                    'addressee' => $t->addressee,
                     'ementa' => $t->ementa,
                     'text' => $t->text,
                     'justification' => $t->justification,
@@ -218,6 +243,7 @@
                     };
 
                     set('title', tpl.title);
+                    set('addressee', tpl.addressee);
                     set('ementa', tpl.ementa);
                     set('text', tpl.text);
                     set('justification', tpl.justification);

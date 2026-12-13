@@ -16,7 +16,7 @@ class PropositionTemplate extends Model
     use BelongsToInstitution, SoftDeletes;
 
     protected $fillable = [
-        'institution_id', 'name', 'modality', 'title', 'ementa', 'text', 'justification', 'is_active',
+        'institution_id', 'name', 'modality', 'title', 'addressee', 'ementa', 'text', 'justification', 'is_active',
     ];
 
     protected function casts(): array

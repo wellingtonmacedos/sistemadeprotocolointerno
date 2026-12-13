@@ -10,10 +10,10 @@
             <p class="font-medium">Variáveis automáticas</p>
             <p class="mt-1 text-indigo-800">
                 Use estas variáveis no ementa, texto ou justificativa e elas serão substituídas ao gerar a proposição:
-                <code class="rounded bg-white px-1">{{ '{{autor}}' }}</code>,
-                <code class="rounded bg-white px-1">{{ '{{ano}}' }}</code>,
-                <code class="rounded bg-white px-1">{{ '{{data}}' }}</code>,
-                <code class="rounded bg-white px-1">{{ '{{municipio}}' }}</code>.
+                <code class="rounded bg-white px-1">@{{autor}}</code>,
+                <code class="rounded bg-white px-1">@{{ano}}</code>,
+                <code class="rounded bg-white px-1">@{{data}}</code>,
+                <code class="rounded bg-white px-1">@{{municipio}}</code>.
             </p>
         </div>
 
@@ -55,6 +55,14 @@
                     <input name="title" value="{{ old('title', $template->title ?? '') }}"
                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @error('title') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Destinatário</label>
+                    <textarea name="addressee" rows="3" placeholder="Ao Excelentíssimo Senhor&#10;NOME DO DESTINATÁRIO&#10;Cargo"
+                              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ old('addressee', $template->addressee ?? '') }}</textarea>
+                    <p class="mt-1 text-xs text-slate-400">Bloco de destinatário exibido no PDF. Aceita as variáveis automáticas.</p>
+                    @error('addressee') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>
 
                 <div>

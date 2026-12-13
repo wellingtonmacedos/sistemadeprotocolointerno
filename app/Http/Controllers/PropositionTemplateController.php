@@ -102,6 +102,7 @@ class PropositionTemplateController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'modality' => ['nullable', Rule::in(array_keys(PropositionModality::options()))],
             'title' => ['nullable', 'string', 'max:255'],
+            'addressee' => ['nullable', 'string'],
             'ementa' => ['nullable', 'string'],
             'text' => ['nullable', 'string'],
             'justification' => ['nullable', 'string'],

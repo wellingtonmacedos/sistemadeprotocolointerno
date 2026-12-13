@@ -31,6 +31,7 @@ class PropositionTemplateTest extends TestCase
             'name' => 'Projeto de Lei padrão',
             'modality' => PropositionModality::PROJETO_LEI->value,
             'title' => 'Institui {{autor}}',
+            'addressee' => "Ao Excelentíssimo Senhor\nPrefeito Municipal",
             'ementa' => 'Dispõe sobre matéria em {{municipio}}.',
             'text' => 'Art. 1º ...',
             'justification' => 'Justifica-se pelo ano {{ano}}.',
@@ -42,6 +43,7 @@ class PropositionTemplateTest extends TestCase
         $this->assertSame('Projeto de Lei padrão', $template->name);
         $this->assertSame(PropositionModality::PROJETO_LEI, $template->modality);
         $this->assertSame($institution->id, $template->institution_id);
+        $this->assertStringContainsString('Prefeito Municipal', (string) $template->addressee);
         $this->assertTrue($template->is_active);
     }
 
@@ -80,6 +82,25 @@ class PropositionTemplateTest extends TestCase
 
         $this->get(route('proposition-templates.index'))->assertForbidden();
         $this->get(route('proposition-templates.create'))->assertForbidden();
+    }
+
+    public function test_template_screens_render(): void
+    {
+        $institution = $this->makeInstitution();
+        $admin = $this->makeUser($institution);
+
+        $template = PropositionTemplate::withoutGlobalScopes()->create([
+            'institution_id' => $institution->id,
+            'name' => 'Modelo renderizável',
+            'modality' => PropositionModality::PROJETO_LEI,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin);
+
+        $this->get(route('proposition-templates.index'))->assertOk();
+        $this->get(route('proposition-templates.create'))->assertOk();
+        $this->get(route('proposition-templates.edit', $template))->assertOk();
     }
 
     public function test_create_proposition_view_lists_active_templates(): void

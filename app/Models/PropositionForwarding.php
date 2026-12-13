@@ -14,7 +14,7 @@ class PropositionForwarding extends Model
     use BelongsToInstitution, SoftDeletes;
 
     protected $fillable = [
-        'institution_id', 'proposition_id', 'commission_id', 'status', 'deadline', 'notes',
+        'institution_id', 'proposition_id', 'commission_id', 'sector_id', 'status', 'deadline', 'notes',
         'forwarded_by', 'forwarded_at', 'received_by', 'received_at',
         'completed_by', 'completed_at',
     ];
@@ -38,6 +38,30 @@ class PropositionForwarding extends Model
     public function commission(): BelongsTo
     {
         return $this->belongsTo(Commission::class);
+    }
+
+    public function sector(): BelongsTo
+    {
+        return $this->belongsTo(Sector::class);
+    }
+
+    /**
+     * Nome do destino (setor ou comissão) para exibição.
+     */
+    public function destinationName(): string
+    {
+        if ($this->commission_id !== null) {
+            return $this->commission?->acronym
+                ? $this->commission->acronym.' — '.$this->commission->name
+                : ($this->commission?->name ?? '—');
+        }
+
+        return $this->sector?->name ?? '—';
+    }
+
+    public function isSectorDestination(): bool
+    {
+        return $this->sector_id !== null;
     }
 
     public function forwardedBy(): BelongsTo
