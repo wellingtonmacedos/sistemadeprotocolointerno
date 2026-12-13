@@ -40,14 +40,8 @@
                 ['Em análise', $legislative['in_analysis'], 'indigo'],
                 ['Aguardando parecer', $legislative['awaiting_opinion'], 'sky'],
                 ['Em comissões', $legislative['in_commissions'], 'sky'],
-                ['Aguardando pauta', $legislative['awaiting_agenda'], 'amber'],
-                ['Pautadas', $legislative['scheduled'], 'amber'],
                 ['Aprovadas', $legislative['approved'], 'emerald'],
                 ['Rejeitadas', $legislative['rejected'], 'red'],
-                ['Aguardando sanção', $legislative['awaiting_sanction'], 'amber'],
-                ['Promulgadas', $legislative['promulgated'], 'emerald'],
-                ['Publicadas', $legislative['published'], 'emerald'],
-                ['Concluídas', $legislative['concluded'], 'slate'],
             ] as [$label, $value, $accent])
                 <x-stat-card :label="$label" :value="$value" :accent="$accent" />
             @endforeach

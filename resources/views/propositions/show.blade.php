@@ -42,8 +42,6 @@
         'dados' => 'Dados gerais',
         'tramitacao' => 'Tramitação',
         'comissoes' => 'Comissões e pareceres',
-        'sessoes' => 'Sessões e pautas',
-        'votacoes' => 'Votações',
         'documentos' => 'Documentos',
         'historico' => 'Histórico',
     ];

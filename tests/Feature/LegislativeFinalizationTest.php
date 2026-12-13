@@ -48,8 +48,8 @@ class LegislativeFinalizationTest extends TestCase
             ->assertSee('Indicadores legislativos')
             ->assertSee('Protocoladas')
             ->assertSee('Aguardando parecer')
-            ->assertSee('Aguardando pauta')
-            ->assertSee('Promulgadas');
+            ->assertSee('Aprovadas')
+            ->assertSee('Rejeitadas');
     }
 
     public function test_dashboard_indicators_are_isolated_between_institutions(): void
