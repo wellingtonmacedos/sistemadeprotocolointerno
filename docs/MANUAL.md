@@ -635,8 +635,76 @@ curl -X POST https://camara.exemplo.gov.br/api/propositions \
   }'
 ```
 
-Valores de `modality`: `projeto_lei`, `projeto_resolucao`, `projeto_decreto_legislativo`,
-`veto`, `indicacao`, `mocao`, `requerimento`.
+### Campos aceitos na criação/edição
+
+| Campo | Tipo | Obrigatório |
+| ----- | ---- | ----------- |
+| `modality` | texto (valores abaixo) | sim |
+| `title` | texto (até 255) | sim |
+| `ementa` | texto | sim |
+| `text` | texto | não |
+| `justification` | texto | não |
+| `addressee` | texto (até 255) | não |
+| `observations` | texto | não |
+| `coauthor_ids` | lista de ids de vereadores da mesma Câmara | não |
+
+> Não envie `institution_id`, `author_councilor_id` nem `origin`: a Câmara, o autor e a origem
+> (`legislativo`) são derivados do token. Campos fora desta lista são ignorados.
+
+### Valores de `modality`
+
+| Valor enviado | Rótulo | Sigla |
+| ------------- | ------ | ----- |
+| `projeto_lei` | Projeto de Lei | PL |
+| `projeto_resolucao` | Projeto de Resolução | PR |
+| `projeto_decreto_legislativo` | Projeto de Decreto Legislativo | PDL |
+| `veto` | Veto | VET |
+| `indicacao` | Indicação | IND |
+| `mocao` | Moção | MOC |
+| `requerimento` | Requerimento | REQ |
+
+### Resposta das consultas
+
+O `GET /api/propositions/{id}` e cada item de `GET /api/propositions` retornam o mesmo formato:
+
+```json
+{
+  "data": {
+    "id": 2,
+    "official_number": null,
+    "number": null,
+    "year": 2026,
+    "modality": "indicacao",
+    "modality_label": "Indicação",
+    "origin": "legislativo",
+    "title": "Indicação para pavimentação da Rua das Flores",
+    "ementa": "Solicita ao Executivo a pavimentação da Rua das Flores.",
+    "text": "Senhor Prefeito, ...",
+    "justification": null,
+    "addressee": null,
+    "observations": null,
+    "status": "enviada",
+    "status_label": "Enviada",
+    "author": { "id": 1, "name": "Adelmo Gonçalo" },
+    "submitted_at": "2026-12-24T11:14:11-03:00",
+    "reviewed_at": null,
+    "registered_at": null,
+    "created_at": "2026-12-24T11:14:01-03:00",
+    "updated_at": "2026-12-24T11:14:11-03:00",
+    "links": { "self": "https://SEU-DOMINIO/api/propositions/2" }
+  }
+}
+```
+
+- A **listagem** (`GET /api/propositions`) acrescenta `links` e `meta` de paginação
+  (`meta.current_page`, `meta.last_page`, `meta.total`).
+- As **datas** vêm em ISO 8601 com fuso (`-03:00`); campos sem valor vêm como `null`.
+- **Situações** possíveis em `status`: `rascunho`, `enviada`, `em_analise`, `devolvida`,
+  `reenviada`, `aprovada`, `registrada`, `rejeitada`, `arquivada`.
+- **Erros de validação** retornam HTTP `422` com
+  `{ "message": "...", "errors": { "campo": ["motivo"] } }`.
+- Por enquanto a consulta traz os dados da proposição (sem anexos nem encaminhamentos); o
+  andamento é obtido em `GET /api/propositions/{id}/timeline`.
 
 ---
 
