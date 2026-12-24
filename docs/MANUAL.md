@@ -22,7 +22,8 @@ Este manual é destinado a **todos os usuários** do sistema (vereadores, protoc
 12. [Módulo Sessões e Votações](#12-módulo-sessões-e-votações)
 13. [Módulos de apoio](#13-módulos-de-apoio)
 14. [Painel do Vereador](#14-painel-do-vereador)
-15. [Perguntas frequentes](#15-perguntas-frequentes)
+15. [Integração com o sistema de gabinete (API)](#15-integração-com-o-sistema-de-gabinete-api)
+16. [Perguntas frequentes](#16-perguntas-frequentes)
 
 ---
 
@@ -336,12 +337,20 @@ Proposições são as matérias legislativas (projetos de lei, requerimentos, in
 ### Criar uma proposição
 
 1. Menu **Proposições** → **Nova**.
-2. Escolha a **Modalidade** (Projeto de Lei, Veto, Requerimento, Indicação etc.).
-3. Escolha a **Origem** (ver abaixo).
-4. Informe a **autoria** — o formulário se adapta à origem escolhida:
+2. (**Opcional**) Escolha um **Modelo** de proposição — o texto é pré-preenchido a partir dele e as variáveis (`{{autor}}`, `{{ano}}`, `{{data}}`, `{{municipio}}`) são substituídas automaticamente.
+3. Escolha a **Modalidade** (Projeto de Lei, Veto, Requerimento, Indicação etc.).
+4. Escolha a **Origem** (ver abaixo).
+5. Informe a **autoria** — o formulário se adapta à origem escolhida:
    - Origem **Poder Legislativo** → selecione o **vereador autor** (e os coautores, se houver).
    - Origem **Poder Executivo** ou **Outros** → informe o **autor externo** (nome ou cargo). O campo de vereador é ocultado automaticamente.
-5. Preencha título, ementa e anexe documentos; salve.
+6. Preencha o **título**, a **ementa** e o **Destinatário** — o endereçamento da matéria (ex.: *Excelentíssimo Senhor Prefeito Municipal*). No documento oficial, o Destinatário aparece à esquerda da ementa.
+7. Anexe documentos, se houver, e **salve**.
+
+> Quem faz login como **Super Administrador** (sem vínculo com uma Câmara específica) também escolhe a **Câmara** no topo do formulário.
+
+### Documento em PDF
+
+O botão **Documento PDF** gera o documento oficial da proposição com a **logo da Câmara no cabeçalho** e o **endereço/contato no rodapé**, ambos repetidos em **todas as páginas**, além da **marca d'água** da Câmara e da numeração **"Página X de Y"**.
 
 ### Origem da proposição: Legislativo x Executivo
 
@@ -364,28 +373,30 @@ O **Veto** é uma modalidade de proposição, normalmente de **origem Executivo*
 3. **Analisar** (triagem/revisão) pela secretaria.
 4. **Registrar** — a proposição recebe número oficial e passa a tramitar.
 
-### As 7 abas da proposição
+### As 5 abas da proposição
 
 Ao abrir uma proposição, os dados são organizados em:
 
 1. **Dados gerais** — tipo, número, ementa, autores, situação.
 2. **Tramitação** — o passo a passo do processo.
-3. **Comissões** — encaminhamentos e **pareceres** das comissões.
-4. **Sessões** — em quais sessões a matéria foi pautada.
-5. **Votações** — resultados das votações.
-6. **Documentos** — anexos.
-7. **Histórico** — linha do tempo com tudo o que aconteceu.
+3. **Comissões e pareceres** — encaminhamentos (para comissões ou setores) e **pareceres** das comissões.
+4. **Documentos** — anexos.
+5. **Histórico** — linha do tempo com tudo o que aconteceu.
 
 ![Detalhe da proposição](screenshots/07-proposicao-detalhe.png)
 
-*Detalhe da proposição, organizado nas 7 abas.*
+*Detalhe da proposição, organizado nas 5 abas.*
 
-### Encaminhamento a comissões e parecer
+### Encaminhamento a comissões ou setores
 
-1. Na aba **Comissões**, encaminhe a proposição para uma ou mais comissões.
-2. A comissão **recebe**, analisa e emite **parecer** (favorável / contrário / etc.) com prazo.
+1. Na aba **Comissões e pareceres**, escolha o **Destino** — uma **Comissão** ou um **Setor** — e encaminhe, com prazo e observações.
+2. A comissão (ou o setor) **recebe**, analisa e, quando for o caso, emite **parecer** (favorável / contrário / etc.) com prazo.
 
 > **Atenção:** o parecer é **consultivo**. Ele **não** muda automaticamente a situação da proposição para "Aprovada" — isso só acontece por **voto em Plenário**.
+
+### Matérias encaminhadas ao Plenário
+
+Quando um setor é marcado como **Plenário** (ver [Setores](#setores)), toda proposição encaminhada a ele passa a ser **visível para todos os vereadores da Câmara** — é a matéria que será lida em sessão. Proposições que **não** foram ao Plenário continuam visíveis apenas para o **autor** e os **coautores**.
 
 ### Enviar para a pauta e votar
 
@@ -493,6 +504,8 @@ O módulo **Quórum** define a regra de maioria por **tipo de votação** (maior
 
 Cadastro dos setores internos (Protocolo, Secretaria Legislativa, Presidência, Assessoria Jurídica etc.). O setor do usuário direciona a **Caixa de Entrada**.
 
+No cadastro do setor há a opção **"Este setor é o Plenário"**. Ao marcá-la, as proposições encaminhadas a esse setor ficam **visíveis para todos os vereadores da Câmara** — é a matéria que será lida em sessão. Marque essa opção em **apenas um** setor (o Plenário).
+
 ![Setores](screenshots/17-setores.png)
 
 *Cadastro de setores.*
@@ -547,7 +560,7 @@ Geração e restauração de cópias de segurança da Câmara.
 
 Quem tem vínculo com um vereador (perfil *Vereador* ou campo *Vereador vinculado*) vê o botão **Painel do Vereador** no rodapé do menu. Nele, o parlamentar acompanha:
 
-- Suas **proposições**;
+- Suas **proposições** — e também as matérias **encaminhadas ao Plenário**, que ficam visíveis a todos os vereadores da Câmara;
 - Suas **comissões** e pendências;
 - Suas **sessões** e **votações**.
 
@@ -557,7 +570,77 @@ Quem tem vínculo com um vereador (perfil *Vereador* ou campo *Vereador vinculad
 
 ---
 
-## 15. Perguntas frequentes
+## 15. Integração com o sistema de gabinete (API)
+
+O sistema disponibiliza uma **API REST** para que o **sistema de gabinete** crie proposições
+diretamente na Câmara e acompanhe o andamento delas. O acesso é feito por **token** (Bearer),
+sem depender do login web.
+
+### Como funciona
+
+- O token fica **preso a um usuário** do sistema. Por isso ele determina automaticamente a
+  **Câmara** e o **vereador autor** das proposições — o gabinete **não** informa esses dados.
+- O gabinete pode **criar** a proposição (que nasce como **rascunho**), **enviá-la** para a
+  Secretaria Legislativa e **consultar** o andamento. A **análise** e o **registro oficial**
+  continuam sendo feitos no painel web, pela Secretaria.
+- Todo acesso é **isolado por Câmara**: um token só enxerga as proposições da sua Câmara.
+
+### Emitir o token
+
+O administrador gera o token pelo Terminal do servidor:
+
+```bash
+php artisan api:token vereador@camara.gov.br --name="Gabinete do Vereador Fulano"
+```
+
+O token é exibido **uma única vez** — copie-o e guarde com segurança. Para revogar todos os
+tokens de um usuário:
+
+```bash
+php artisan api:token vereador@camara.gov.br --revoke
+```
+
+> O usuário do token precisa estar vinculado a um **vereador** (seção [6.3](#63-vincular-a-um-vereador-opcional)).
+> Sem esse vínculo, a criação de proposições pela API é recusada.
+
+### Endpoints
+
+Todas as chamadas usam `https://SEU-DOMINIO/api` e enviam os cabeçalhos
+`Authorization: Bearer <token>` e `Accept: application/json`.
+
+| Método | Endpoint | O que faz |
+| ------ | -------- | --------- |
+| GET | `/api/me` | Identifica o token (usuário, Câmara e vereador). |
+| GET | `/api/propositions` | Lista as proposições do vereador (e as do Plenário). |
+| POST | `/api/propositions` | Cria uma proposição (rascunho). |
+| GET | `/api/propositions/{id}` | Consulta uma proposição. |
+| PUT | `/api/propositions/{id}` | Atualiza uma proposição (rascunho ou devolvida). |
+| POST | `/api/propositions/{id}/submit` | Envia a proposição para análise. |
+| GET | `/api/propositions/{id}/timeline` | Histórico/andamento da proposição. |
+
+Filtros opcionais na listagem: `?q=`, `?modality=`, `?status=`, `?per_page=`.
+
+### Exemplo de criação
+
+```bash
+curl -X POST https://camara.exemplo.gov.br/api/propositions \
+  -H "Authorization: Bearer SEU_TOKEN" \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "modality": "indicacao",
+    "title": "Indicação para pavimentação da Rua das Flores",
+    "ementa": "Solicita ao Executivo a pavimentação da Rua das Flores.",
+    "text": "Senhor Prefeito, ..."
+  }'
+```
+
+Valores de `modality`: `projeto_lei`, `projeto_resolucao`, `projeto_decreto_legislativo`,
+`veto`, `indicacao`, `mocao`, `requerimento`.
+
+---
+
+## 16. Perguntas frequentes
 
 **Não consigo entrar com meu e-mail e senha.**
 Verifique se o usuário está **Ativo**. Se estiver bloqueado, peça ao administrador para desbloquear.
@@ -577,6 +660,12 @@ Não. O vínculo é 1 para 1: um novo vínculo substitui o anterior nos dois sen
 **O parecer de uma comissão já aprova a proposição?**
 Não. O parecer é **consultivo**; a aprovação depende de **votação em Plenário**.
 
+**Um vereador consegue ver a proposição de outro?**
+Por padrão, não: cada vereador vê apenas as proposições de sua **autoria/coautoria**. A exceção são as matérias **encaminhadas ao Plenário**, que ficam visíveis para **todos** os vereadores da Câmara. Para isso, marque um setor como **"Este setor é o Plenário"** no cadastro de [Setores](#setores).
+
+**Quem pode anexar documentos a uma proposição?**
+Os perfis com permissão de **criar proposição** — **Administrador**, **Secretaria/Diretoria** e **Vereador**. A **Secretaria Legislativa** acompanha e baixa os anexos, mas não os anexa.
+
 **Como entra no sistema um projeto de lei ou um veto enviado pelo Prefeito?**
 Cadastre como **Proposição**, escolha **Origem = Poder Executivo** e informe o **autor externo** (ex.: "Prefeito Municipal"). Selecione a **Modalidade** adequada — **Projeto de Lei** ou **Veto**. A partir daí, o rito é o normal: comissões → parecer → pauta → votação em Plenário. Já os **ofícios** e comunicações que não são matéria legislativa entram pelo módulo **Protocolos**.
 
@@ -588,6 +677,9 @@ Edite o usuário e informe uma nova senha (com confirmação). Deixar o campo va
 
 **Perdi um documento ao recusar um recebimento?**
 Não. A recusa devolve a responsabilidade e mantém todo o histórico registrado.
+
+**Como integro o sistema de gabinete com o protocolo?**
+Pela **API** por token (seção [15](#15-integração-com-o-sistema-de-gabinete-api)). O administrador emite um token para o usuário do gabinete com `php artisan api:token`; o gabinete passa a criar e enviar proposições e a consultar o andamento delas.
 
 ---
 

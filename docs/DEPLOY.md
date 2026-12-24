@@ -226,6 +226,20 @@ Ative o **AutoSSL** (*SSL/TLS Status*) e acesse sempre por `https://`. Com
   normalmente **indisponível** em cPanel. Nesse cenário, use a restauração da plataforma ou o
   **Backup Wizard / phpMyAdmin** do cPanel para cópia manual do banco.
 
+### 2.11 API de integração (sistema de gabinete)
+
+A API REST usa o pacote **Laravel Sanctum** (já declarado no `composer.json`). Após subir os
+arquivos, rode `composer install --no-dev --optimize-autoloader` e `php artisan migrate --force`
+(cria a tabela `personal_access_tokens`). Depois, emita um token para o usuário do gabinete:
+
+```bash
+php artisan api:token gabinete@camara.gov.br --name="Sistema de Gabinete"
+```
+
+O token é exibido **uma única vez** e autentica as rotas `/api/propositions`. O usuário do token
+precisa estar vinculado a uma Câmara e a um vereador. Detalhes de uso em
+[MANUAL.md §15](MANUAL.md#15-integração-com-o-sistema-de-gabinete-api).
+
 ## 3. Monitoramento
 
 - **Health check:** `GET /up`
@@ -247,6 +261,7 @@ Ative o **AutoSSL** (*SSL/TLS Status*) e acesse sempre por `https://`. Com
 - [ ] Cron do agendador ativo e fila processando
 - [ ] `php artisan optimize` executado após cada deploy
 - [ ] Permissões de `storage` e `bootstrap/cache` aplicadas
+- [ ] (Se usar a API) `composer install`, `migrate` e token emitido (`php artisan api:token`)
 
 ## 5. Atualizações e rollback
 

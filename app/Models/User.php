@@ -12,11 +12,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use BelongsToInstitution, HasFactory, Notifiable, SoftDeletes;
+    use BelongsToInstitution, HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     protected $fillable = [
         'institution_id', 'role_id', 'sector_id', 'councilor_id',

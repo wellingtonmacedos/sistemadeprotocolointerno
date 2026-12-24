@@ -15,7 +15,7 @@ class Sector extends Model
     protected $fillable = [
         'institution_id', 'name', 'slug', 'description', 'acronym', 'display_order',
         'responsible_user_id', 'is_active',
-        'can_receive', 'can_dispatch', 'can_attach',
+        'can_receive', 'can_dispatch', 'can_attach', 'is_plenary',
     ];
 
     protected function casts(): array
@@ -26,6 +26,7 @@ class Sector extends Model
             'can_receive' => 'boolean',
             'can_dispatch' => 'boolean',
             'can_attach' => 'boolean',
+            'is_plenary' => 'boolean',
         ];
     }
 

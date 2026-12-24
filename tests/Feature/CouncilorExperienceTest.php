@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ForwardingStatus;
 use App\Enums\PropositionStatus;
 use App\Models\Proposition;
+use App\Models\PropositionForwarding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -64,5 +66,64 @@ class CouncilorExperienceTest extends TestCase
         $response = $this->actingAs($president)->get(route('painel'));
         $response->assertOk();
         $response->assertDontSee('Painel do Vereador');
+    }
+
+    public function test_proposition_forwarded_to_plenary_is_visible_to_all_councilors(): void
+    {
+        $institution = $this->makeInstitution();
+        $mine = $this->makeCouncilor($institution);
+        $author = $this->makeCouncilor($institution);
+
+        $proposition = $this->makeProposition($institution, ['author_councilor_id' => $author->id]);
+
+        $plenary = $this->makeSector($institution, 'Plenário');
+        $plenary->update(['is_plenary' => true]);
+
+        PropositionForwarding::withoutGlobalScopes()->create([
+            'institution_id' => $institution->id,
+            'proposition_id' => $proposition->id,
+            'sector_id' => $plenary->id,
+            'status' => ForwardingStatus::AGUARDANDO_RECEBIMENTO->value,
+            'forwarded_at' => now(),
+        ]);
+
+        $councilor = $this->makeUser($institution, 'vereador', ['councilor_id' => $mine->id]);
+
+        $list = $this->actingAs($councilor)->get(route('councilor.propositions'));
+        $list->assertOk();
+        $this->assertTrue(
+            collect($list->viewData('propositions')->items())->pluck('id')->contains($proposition->id)
+        );
+
+        $index = $this->actingAs($councilor)->get(route('propositions.index'));
+        $index->assertOk();
+        $this->assertTrue(
+            collect($index->viewData('propositions')->items())->pluck('id')->contains($proposition->id)
+        );
+    }
+
+    public function test_proposition_forwarded_to_regular_sector_stays_private(): void
+    {
+        $institution = $this->makeInstitution();
+        $mine = $this->makeCouncilor($institution);
+        $author = $this->makeCouncilor($institution);
+
+        $proposition = $this->makeProposition($institution, ['author_councilor_id' => $author->id]);
+
+        PropositionForwarding::withoutGlobalScopes()->create([
+            'institution_id' => $institution->id,
+            'proposition_id' => $proposition->id,
+            'sector_id' => $this->makeSector($institution, 'Protocolo')->id,
+            'status' => ForwardingStatus::AGUARDANDO_RECEBIMENTO->value,
+            'forwarded_at' => now(),
+        ]);
+
+        $councilor = $this->makeUser($institution, 'vereador', ['councilor_id' => $mine->id]);
+
+        $list = $this->actingAs($councilor)->get(route('councilor.propositions'));
+        $list->assertOk();
+        $this->assertFalse(
+            collect($list->viewData('propositions')->items())->pluck('id')->contains($proposition->id)
+        );
     }
 }

@@ -263,19 +263,15 @@ class PropositionController extends Controller
     }
 
     /**
-     * Restringe a listagem às proposições do vereador autenticado (autor ou coautor).
+     * Restringe a listagem às proposições do vereador autenticado (autor,
+     * coautor) e às que foram encaminhadas ao Plenário.
      */
     protected function scopeForCouncilor($query): void
     {
         $user = auth()->user();
 
         if ($user && $user->actsAsCouncilor() && $user->councilor_id) {
-            $councilorId = $user->councilor_id;
-
-            $query->where(function ($q) use ($councilorId) {
-                $q->where('author_councilor_id', $councilorId)
-                    ->orWhereHas('authors', fn ($a) => $a->where('councilors.id', $councilorId));
-            });
+            $query->visibleToCouncilor($user->councilor_id);
         }
     }
 

@@ -46,6 +46,7 @@ class SectorController extends Controller
             'can_receive' => ['boolean'],
             'can_dispatch' => ['boolean'],
             'can_attach' => ['boolean'],
+            'is_plenary' => ['boolean'],
             'institution_id' => ['nullable', 'exists:institutions,id'],
         ]);
 
@@ -55,6 +56,7 @@ class SectorController extends Controller
         $data['can_receive'] = $request->boolean('can_receive', true);
         $data['can_dispatch'] = $request->boolean('can_dispatch', true);
         $data['can_attach'] = $request->boolean('can_attach', true);
+        $data['is_plenary'] = $request->boolean('is_plenary');
         $data['institution_id'] = auth()->user()->isSuperAdmin()
             ? ($request->input('institution_id') ?: null)
             : Tenant::id();
@@ -87,6 +89,7 @@ class SectorController extends Controller
             'can_receive' => ['boolean'],
             'can_dispatch' => ['boolean'],
             'can_attach' => ['boolean'],
+            'is_plenary' => ['boolean'],
             'institution_id' => ['nullable', 'exists:institutions,id'],
         ]);
 
@@ -96,6 +99,7 @@ class SectorController extends Controller
         $data['can_receive'] = $request->boolean('can_receive', true);
         $data['can_dispatch'] = $request->boolean('can_dispatch', true);
         $data['can_attach'] = $request->boolean('can_attach', true);
+        $data['is_plenary'] = $request->boolean('is_plenary');
 
         if (auth()->user()->isSuperAdmin()) {
             $data['institution_id'] = $request->input('institution_id') ?: $sector->institution_id;

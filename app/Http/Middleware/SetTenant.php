@@ -19,6 +19,11 @@ class SetTenant
 
         if ($user) {
             if (! $user->is_active) {
+                // Requisições de API (JSON) recebem 403 em vez de redirecionamento.
+                if ($request->expectsJson()) {
+                    abort(403, 'Sua conta está bloqueada. Procure o administrador.');
+                }
+
                 auth()->logout();
 
                 return redirect()->route('login')

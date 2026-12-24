@@ -103,6 +103,19 @@
                 </div>
             </fieldset>
 
+            <label class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                <input type="hidden" name="is_plenary" value="0">
+                <input type="checkbox" name="is_plenary" value="1"
+                       @checked((bool) old('is_plenary', $sector->is_plenary ?? false))
+                       class="mt-0.5 h-4 w-4 rounded border-slate-300">
+                <span class="text-sm text-slate-700">
+                    <span class="font-medium">Este setor é o Plenário</span><br>
+                    <span class="text-xs text-slate-500">
+                        As proposições encaminhadas a este setor ficam visíveis para todos os vereadores da Câmara.
+                    </span>
+                </span>
+            </label>
+
             <div class="flex items-center gap-2">
                 <input type="hidden" name="is_active" value="0">
                 <input type="checkbox" name="is_active" value="1" id="is_active"

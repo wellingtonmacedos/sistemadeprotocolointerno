@@ -6,6 +6,7 @@ use App\Enums\PropositionModality;
 use App\Enums\PropositionOrigin;
 use App\Enums\PropositionStatus;
 use App\Models\Concerns\BelongsToInstitution;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -95,5 +96,22 @@ class Proposition extends Model
     public function registrar(): BelongsTo
     {
         return $this->belongsTo(User::class, 'registered_by');
+    }
+
+    /**
+     * Proposições visíveis a um vereador: as de sua autoria/coautoria e as
+     * encaminhadas ao Plenário — matéria de leitura em sessão, de conhecimento
+     * de todo o parlamento da Câmara.
+     */
+    public function scopeVisibleToCouncilor(Builder $query, int $councilorId): Builder
+    {
+        return $query->where(function (Builder $q) use ($councilorId) {
+            $q->where($this->getTable().'.author_councilor_id', $councilorId)
+                ->orWhereHas('authors', fn (Builder $a) => $a->where('councilors.id', $councilorId))
+                ->orWhereHas('forwardings', fn (Builder $f) => $f->whereHas(
+                    'sector',
+                    fn (Builder $s) => $s->where('is_plenary', true)
+                ));
+        });
     }
 }
